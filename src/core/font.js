@@ -105,16 +105,20 @@ const STRIP_MARKS_RE = /[\u064B-\u065F\u0670\u0640\u061C\u200E\u200F\u200C\u200D
  * Normalize Arabic diacritics/joiners and return characters in visual left-to-right order.
  * If the string contains Arabic letters, RTL runs and token order are reversed while keeping
  * numbers (ASCII and Eastern Arabic digits) and Latin words in left-to-right order.
+ * These pixel fonts draw isolated glyphs, without contextual shaping or lam-alef ligatures.
+ * mapChar, when supplied, receives each character and its logical index after stripping marks.
  */
-export function orderBidiChars(str) {
+export function orderBidiChars(str, mapChar) {
   const cleaned = String(str ?? "").replace(STRIP_MARKS_RE, "");
-  if (!ARABIC_LETTER_RE.test(cleaned)) return [...cleaned];
-  const runs = cleaned.match(/[\u0621-\u064A\u0671-\u06D3]+|[0-9\u0660-\u0669A-Za-z+%\u066A]+|\s+|[^\s\u0621-\u064A\u0671-\u06D30-9\u0660-\u0669A-Za-z+%\u066A]+/g) || [];
-  const visualRuns = [...runs].reverse().map((run) => {
-    if (ARABIC_LETTER_RE.test(run)) return [...run].reverse().join("");
-    return run;
+  if (!ARABIC_LETTER_RE.test(cleaned)) return mapChar ? Array.from(cleaned, mapChar) : [...cleaned];
+  // Captured (odd) parts are LTR tokens. Keep internal separators with the token, not sentence punctuation.
+  const parts = cleaned.split(/([$€#-]?[A-Za-z0-9٠-٩+%٪]+(?:[.,:;/'’_٫٬-][A-Za-z0-9٠-٩+%٪]+)*)/u);
+  let index = 0;
+  const runs = parts.map((part, i) => {
+    const chars = mapChar ? Array.from(part, (ch) => mapChar(ch, index++)) : [...part];
+    return i % 2 ? chars : chars.reverse();
   });
-  return [...visualRuns.join("")];
+  return runs.reverse().flat();
 }
 
 /** Width in font pixels of a string (before scaling). */

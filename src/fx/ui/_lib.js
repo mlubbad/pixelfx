@@ -12,10 +12,10 @@ import { FONTS, orderBidiChars, WHITE, luma, noise, mix } from "../../core/index
 export function spell(str, font = "big") {
   const F = FONTS[font], letters = [];
   let x = 0;
-  for (const ch of orderBidiChars(str)) {
+  for (const { ch, logicalIndex } of orderBidiChars(str, (ch, logicalIndex) => ({ ch, logicalIndex }))) {
     const g = F.glyphs[ch] ?? F.glyphs[ch.toUpperCase()] ?? null;
     const w = g ? g.w : F.space;
-    letters.push({ ch, g, x, w, h: F.h });
+    letters.push({ ch, logicalIndex, g, x, w, h: F.h });
     x += w + F.gap;
   }
   return { letters, w: Math.max(0, x - F.gap), h: F.h };
